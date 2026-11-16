@@ -43,6 +43,7 @@
             "type": "LakehouseTableSink",
             "tableActionOption": "OverwriteSchema",
             "applyVOrder": false,
+            "enableTimestampNtz": false,
             "partitionOption": "None",
             "datasetSettings": {
               "type": "LakehouseTable",
@@ -78,7 +79,7 @@
         },
         "policy": {
           "timeout": "0.12:00:00",
-          "retry": 0,
+          "retry": 1,
           "retryIntervalInSeconds": 30,
           "secureInput": false,
           "secureOutput": false
@@ -119,9 +120,9 @@
           "properties": {
             "type": "DataWarehouse",
             "typeProperties": {
-              "artifactId": "e53bd032-acff-4e0b-9fbf-af74e4125510",
+              "artifactId": "e4125510-af74-9fbf-4e0b-acffe53bd032",
               "endpoint": "7xicscz5vrfenntrcuaryzucyu-jklqm22gim4evpc22qxfmstl5q.datawarehouse.fabric.microsoft.com",
-              "workspaceId": "6b06974a-4346-4a38-bc5a-d42e564a6bec"
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "externalReferences": {
               "connection": "87314f00-4d75-44be-9d66-4eed736f03ca"
@@ -198,9 +199,9 @@
           "properties": {
             "type": "DataWarehouse",
             "typeProperties": {
-              "artifactId": "e53bd032-acff-4e0b-9fbf-af74e4125510",
+              "artifactId": "e4125510-af74-9fbf-4e0b-acffe53bd032",
               "endpoint": "7xicscz5vrfenntrcuaryzucyu-jklqm22gim4evpc22qxfmstl5q.datawarehouse.fabric.microsoft.com",
-              "workspaceId": "6b06974a-4346-4a38-bc5a-d42e564a6bec"
+              "workspaceId": "00000000-0000-0000-0000-000000000000"
             },
             "externalReferences": {
               "connection": "87314f00-4d75-44be-9d66-4eed736f03ca"

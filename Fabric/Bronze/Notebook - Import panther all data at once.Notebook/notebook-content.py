@@ -21,10 +21,25 @@
 
 # CELL ********************
 
+df = spark.read.option("multiline", "true").json("Files/API_Data_cust_prod_All/2026-11-11/data_page_2.json")
+# df now is a Spark DataFrame containing JSON data from "Files/API_Data_cust_prod_All/2026-11-11/data_page_2.json".
+display(df)
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
 import datetime
 from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
 from pyspark.sql.functions import col, explode_outer
-from pyspark.sql.types import StructType, ArrayType
+from pyspark.sql.types import (StructType, StructField, ArrayType, StringType,
+                               LongType, DoubleType, BooleanType)
 
 # METADATA ********************
 
@@ -101,6 +116,52 @@ path = f"Files/API_Data_cust_prod_All/{current_date}/data_page_*.json"
 
 # Læs JSON-filerne ind i en DataFrame
 df = spark.read.json(path)
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+# Fast skema, så tabellen ikke ændrer sig, hvis et felt er null i hele udtrækket
+discount_t = StructType([StructField(n, t) for n, t in [
+    ("id", StringType()), ("discountTemplateId", LongType()), ("level", StringType()),
+    ("value", StringType()), ("rule", StringType()), ("fromStamp", StringType()),
+    ("fromStampISO", StringType()), ("toStamp", StringType()), ("toStampISO", StringType()),
+    ("duration", StringType()), ("durationUnit", StringType()), ("description", StringType()),
+    ("note", StringType()), ("isValid", BooleanType()), ("salesUserId", LongType())]])
+sub_t = ArrayType(StructType([StructField(n, t) for n, t in [
+    ("id", StringType()), ("price", DoubleType()), ("name", StringType()),
+    ("discount", discount_t), ("vat", DoubleType()), ("productNumber", StringType()),
+    ("financeAccount", StringType()), ("from", StringType()), ("fromISO", StringType()),
+    ("to", StringType()), ("toISO", StringType())]]))
+
+has_subs = ("productConf" in df.columns
+            and isinstance(df.schema["productConf"].dataType, StructType)
+            and "subscriptions" in df.schema["productConf"].dataType.fieldNames())
+
+if has_subs:
+    subs = (df
+        .select(F.col("id").alias("customerProductId"), "customerKey",
+                F.from_json(F.to_json("productConf.subscriptions"), sub_t).alias("s"))
+        .select("customerProductId", "customerKey",
+                F.posexplode("s").alias("subscriptionSeq", "sub"))
+        .dropDuplicates(["customerProductId", "subscriptionSeq"])
+        .select("customerProductId", "customerKey", "subscriptionSeq",
+                F.col("sub.id").alias("subscriptionId"), "sub.name", "sub.price", "sub.vat",
+                "sub.productNumber", "sub.financeAccount",
+                F.col("sub.from").alias("fromStamp"), F.to_timestamp("sub.fromISO").alias("fromISO"),
+                F.col("sub.to").alias("toStamp"),     F.to_timestamp("sub.toISO").alias("toISO"),
+                *[F.col(f"sub.discount.{c}").alias(f"discount_{c}") for c in discount_t.fieldNames()]))
+
+    (subs.write.format("delta").mode("overwrite").option("overwriteSchema", "true")
+         .saveAsTable("all_data_cust_prod_subscriptions"))
+    print(f"Subscriptions written: {spark.table('all_data_cust_prod_subscriptions').count()}")
+else:
+    print("No productConf.subscriptions in this extract - subscriptions table not updated")
 
 # METADATA ********************
 

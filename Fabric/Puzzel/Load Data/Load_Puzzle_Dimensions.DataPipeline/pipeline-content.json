@@ -207,7 +207,7 @@
                     },
                     "schema": [],
                     "externalReferences": {
-                      "connection": "55ae7e95-3c55-4877-9cf0-95eeea26df83"
+                      "connection": "5ccee7d0-3b8b-4deb-98a4-235a29e06718"
                     },
                     "annotations": []
                   }
@@ -216,6 +216,7 @@
                   "type": "LakehouseTableSink",
                   "tableActionOption": "OverwriteSchema",
                   "applyVOrder": true,
+                  "enableTimestampNtz": false,
                   "partitionOption": "None",
                   "datasetSettings": {
                     "type": "LakehouseTable",

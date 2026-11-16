@@ -87,6 +87,11 @@
                   "datasetSettings": {
                     "type": "SqlServerTable",
                     "typeProperties": {
+                      "schema": "dbo",
+                      "table": {
+                        "value": "@{item().SourceQuery}",
+                        "type": "Expression"
+                      },
                       "database": "ConnectCallData_451261"
                     },
                     "schema": [],
@@ -98,15 +103,10 @@
                 },
                 "sink": {
                   "type": "LakehouseTableSink",
-                  "tableActionOption": "Upsert",
+                  "tableActionOption": "OverwriteSchema",
                   "applyVOrder": true,
                   "enableTimestampNtz": false,
-                  "upsertSettings": {
-                    "keys": {
-                      "value": "@array(item().IncField)",
-                      "type": "Expression"
-                    }
-                  },
+                  "partitionOption": "None",
                   "datasetSettings": {
                     "type": "LakehouseTable",
                     "typeProperties": {
@@ -149,7 +149,7 @@
                 "secureInput": false,
                 "secureOutput": false
               },
-              "name": "Copy one table",
+              "name": "Copy to lakehouse",
               "dependsOn": []
             }
           ]
@@ -177,27 +177,26 @@
               "type": "Lookup",
               "typeProperties": {
                 "source": {
-                  "type": "LakehouseTableSource",
-                  "sqlReaderQuery": {
-                    "value": "@concat('SELECT MAX(',item().IncField,') AS maxvalue FROM dbo.',item().TableName)",
-                    "type": "Expression"
-                  },
-                  "partitionOption": "None"
+                  "type": "LakehouseTableSource"
                 },
                 "datasetSettings": {
                   "type": "LakehouseTable",
+                  "typeProperties": {
+                    "schema": "dbo",
+                    "table": {
+                      "value": "@concat('SELECT MAX(',item().IncField,') AS maxvalue FROM dbo.',item().TableName)",
+                      "type": "Expression"
+                    }
+                  },
                   "schema": [],
-                  "connectionSettings": {
+                  "linkedService": {
                     "name": "Puzzel_Altibox",
                     "properties": {
                       "type": "Lakehouse",
                       "typeProperties": {
-                        "artifactId": "57b74950-1041-894b-4d65-0415dcddaf9e",
-                        "workspaceId": "00000000-0000-0000-0000-000000000000",
+                        "artifactId": "dcddaf9e-0415-4d65-894b-104157b74950",
+                        "workspaceId": "6b06974a-4346-4a38-bc5a-d42e564a6bec",
                         "rootFolder": "Tables"
-                      },
-                      "externalReferences": {
-                        "connection": "deac6c92-2ecb-4226-af01-bcc682a21a88"
                       },
                       "annotations": []
                     }
@@ -249,9 +248,9 @@
                 "properties": {
                   "type": "DataWarehouse",
                   "typeProperties": {
-                    "artifactId": "e4125510-af74-9fbf-4e0b-acffe53bd032",
+                    "artifactId": "e53bd032-acff-4e0b-9fbf-af74e4125510",
                     "endpoint": "7xicscz5vrfenntrcuaryzucyu-jklqm22gim4evpc22qxfmstl5q.datawarehouse.fabric.microsoft.com",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000"
+                    "workspaceId": "6b06974a-4346-4a38-bc5a-d42e564a6bec"
                   },
                   "externalReferences": {
                     "connection": "87314f00-4d75-44be-9d66-4eed736f03ca"
@@ -279,6 +278,8 @@
           ]
         },
         "name": "Update watermarks",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "Get data from tables",

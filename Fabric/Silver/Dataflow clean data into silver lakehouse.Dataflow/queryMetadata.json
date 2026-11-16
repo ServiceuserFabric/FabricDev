@@ -83,15 +83,15 @@
       "isHidden": true,
       "loadEnabled": false
     },
-    "Customer_DataDestination": {
-      "queryId": "e8f64378-f569-40c3-aaf2-d984d5e7075d",
-      "queryName": "Customer_DataDestination",
-      "isHidden": true,
-      "loadEnabled": false
-    },
     "Cust_Group_DataDestination": {
       "queryId": "097618f2-9630-4f97-9571-6bdb58b6e8da",
       "queryName": "Cust_Group_DataDestination",
+      "isHidden": true,
+      "loadEnabled": false
+    },
+    "Customer_DataDestination": {
+      "queryId": "b4dcdbe1-a147-4e81-a7fc-834dbd056a54",
+      "queryName": "Customer_DataDestination",
       "isHidden": true,
       "loadEnabled": false
     }

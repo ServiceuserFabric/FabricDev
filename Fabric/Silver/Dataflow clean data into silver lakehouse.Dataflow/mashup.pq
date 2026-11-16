@@ -194,17 +194,17 @@ shared Status_I_dag__DataDestination = let
   TableNavigation = Navigation_2{[Id = "Status_I_dag_", ItemKind = "Table"]}[Data]
 in
   TableNavigation;
-shared Customer_DataDestination = let
-  Pattern = Lakehouse.Contents([HierarchicalNavigation = null, CreateNavigationProperties = false, EnableFolding = false]),
-  Navigation_1 = Pattern{[workspaceId = "6b06974a-4346-4a38-bc5a-d42e564a6bec"]}[Data],
-  Navigation_2 = Navigation_1{[lakehouseId = "ac6fbbda-655a-466b-abfa-ba456ca9605e"]}[Data],
-  TableNavigation = Navigation_2{[Id = "Customer", ItemKind = "Table"]}[Data]
-in
-  TableNavigation;
 shared Cust_Group_DataDestination = let
   Pattern = Lakehouse.Contents([HierarchicalNavigation = null, CreateNavigationProperties = false, EnableFolding = false]),
   Navigation_1 = Pattern{[workspaceId = "6b06974a-4346-4a38-bc5a-d42e564a6bec"]}[Data],
   Navigation_2 = Navigation_1{[lakehouseId = "ac6fbbda-655a-466b-abfa-ba456ca9605e"]}[Data],
   TableNavigation = Navigation_2{[Id = "Cust_Group", ItemKind = "Table"]}?[Data]?
+in
+  TableNavigation;
+shared Customer_DataDestination = let
+  Pattern = Lakehouse.Contents([HierarchicalNavigation = null, EnableVorder = true, OutputMetadataRefresh = true, CreateNavigationProperties = false, EnableFolding = false]),
+  Navigation_1 = Pattern{[workspaceId = "6b06974a-4346-4a38-bc5a-d42e564a6bec"]}[Data],
+  Navigation_2 = Navigation_1{[lakehouseId = "ac6fbbda-655a-466b-abfa-ba456ca9605e"]}[Data],
+  TableNavigation = Navigation_2{[Id = "Customer", ItemKind = "Table"]}[Data]
 in
   TableNavigation;
