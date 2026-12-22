@@ -3,6 +3,7 @@
   "schedules": [
     {
       "enabled": true,
+      "enabledControlType": "UserEnabled",
       "jobType": "Execute",
       "configuration": {
         "type": "Daily",
@@ -16,8 +17,8 @@
           "11:00",
           "12:00",
           "13:00",
-          "14:00",
-          "15:00",
+          "13:58",
+          "14:58",
           "16:00",
           "18:00"
         ]

@@ -5,168 +5,6 @@
         "type": "Until",
         "typeProperties": {
           "expression": {
-            "value": "@equals(variables('hasMorePagesCustProd'), false)",
-            "type": "Expression"
-          },
-          "timeout": "0.12:00:00",
-          "activities": [
-            {
-              "type": "Copy",
-              "typeProperties": {
-                "source": {
-                  "type": "RestSource",
-                  "requestMethod": "GET",
-                  "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
-                  },
-                  "paginationRules": {
-                    "supportRFC5988": "true"
-                  },
-                  "httpRequestTimeout": "00:01:40",
-                  "requestInterval": "00.00:00:00.020",
-                  "datasetSettings": {
-                    "type": "RestResource",
-                    "typeProperties": {
-                      "relativeUrl": {
-                        "value": "/api/v2/customer-products?filter=modified%24gt%3A@{formatDateTime(utcNow(),'yyyy-MM-dd')}&pagesize=@{pipeline().parameters.pageSize}&page=@{variables('currentPageCustProd')}\n",
-                        "type": "Expression"
-                      }
-                    },
-                    "schema": [],
-                    "externalReferences": {
-                      "connection": "d6f6fd21-7888-4c39-834d-4f3adf936ecb"
-                    },
-                    "annotations": []
-                  }
-                },
-                "sink": {
-                  "type": "JsonSink",
-                  "formatSettings": {
-                    "type": "JsonWriteSettings"
-                  },
-                  "storeSettings": {
-                    "type": "LakehouseWriteSettings",
-                    "copyBehavior": "FlattenHierarchy"
-                  },
-                  "datasetSettings": {
-                    "type": "Json",
-                    "typeProperties": {
-                      "location": {
-                        "type": "LakehouseLocation",
-                        "folderPath": "API_Data_cust_prod_lastModified",
-                        "fileName": {
-                          "value": "@{formatDateTime(utcNow(),'yyyy-MM-dd')}/data_page_@{variables('currentPageCustProd')}.json",
-                          "type": "Expression"
-                        }
-                      }
-                    },
-                    "schema": {},
-                    "linkedService": {
-                      "name": "Bronze_lakehouse",
-                      "properties": {
-                        "type": "Lakehouse",
-                        "typeProperties": {
-                          "artifactId": "ed7800dd-db8c-b9a8-4129-4963b1df83e8",
-                          "workspaceId": "00000000-0000-0000-0000-000000000000",
-                          "rootFolder": "Files"
-                        },
-                        "annotations": []
-                      }
-                    },
-                    "annotations": []
-                  }
-                },
-                "enableStaging": false
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Copy data cust prod",
-              "dependsOn": []
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "nextPageCustProd",
-                "value": {
-                  "value": "@add(variables('currentPageCustProd'), 1)",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var nextPage cust prod",
-              "dependsOn": [
-                {
-                  "activity": "Copy data cust prod",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "currentPageCustProd",
-                "value": {
-                  "value": "@variables('nextPageCustProd')",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var currentPage cus prod",
-              "dependsOn": [
-                {
-                  "activity": "Set var nextPage cust prod",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "hasMorePagesCustProd",
-                "value": {
-                  "value": "@not(equals(activity('Copy data cust prod').output.rowsRead, 0))",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var hasMorePages cust prod",
-              "dependsOn": [
-                {
-                  "activity": "Set var currentPage cus prod",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        "name": "Pagination loop cust prod",
-        "dependsOn": []
-      },
-      {
-        "type": "Until",
-        "typeProperties": {
-          "expression": {
             "value": "@equals(variables('hasMorePagesProdCon'), false)",
             "type": "Expression"
           },
@@ -179,8 +17,14 @@
                   "type": "RestSource",
                   "requestMethod": "GET",
                   "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
                   },
                   "paginationRules": {
                     "supportRFC5988": "true"
@@ -208,7 +52,7 @@
                     "type": "JsonWriteSettings"
                   },
                   "storeSettings": {
-                    "type": "LakehouseWriteSettings",
+                    "type": "AzureBlobStorageWriteSettings",
                     "copyBehavior": "FlattenHierarchy"
                   },
                   "datasetSettings": {
@@ -319,6 +163,26 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesProdCon",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false",
+              "dependsOn": [
+                {
+                  "activity": "Copy data product config",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -341,8 +205,14 @@
                   "type": "RestSource",
                   "requestMethod": "GET",
                   "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
                   },
                   "paginationRules": {
                     "supportRFC5988": "true"
@@ -370,7 +240,7 @@
                     "type": "JsonWriteSettings"
                   },
                   "storeSettings": {
-                    "type": "LakehouseWriteSettings",
+                    "type": "AzureBlobStorageWriteSettings",
                     "copyBehavior": "FlattenHierarchy"
                   },
                   "datasetSettings": {
@@ -481,172 +351,30 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesCustTable",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false custtable",
+              "dependsOn": [
+                {
+                  "activity": "Copy data customer table",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
             }
           ]
         },
         "name": "Pagination loop customer table",
-        "dependsOn": []
-      },
-      {
-        "type": "Until",
-        "typeProperties": {
-          "expression": {
-            "value": "@equals(variables('hasMorePagesIO'), false)",
-            "type": "Expression"
-          },
-          "timeout": "0.12:00:00",
-          "activities": [
-            {
-              "type": "Copy",
-              "typeProperties": {
-                "source": {
-                  "type": "RestSource",
-                  "requestMethod": "GET",
-                  "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
-                  },
-                  "paginationRules": {
-                    "supportRFC5988": "true"
-                  },
-                  "httpRequestTimeout": "00:01:40",
-                  "requestInterval": "00.00:00:00.010",
-                  "datasetSettings": {
-                    "type": "RestResource",
-                    "typeProperties": {
-                      "relativeUrl": {
-                        "value": "/api/v2/datasets/infrastructureowners?filter=modified%24gt%3A@{formatDateTime(utcNow(),'yyyy-MM-dd')}&pagesize=@{pipeline().parameters.pageSize}&page=@{variables('currentPageIO')}",
-                        "type": "Expression"
-                      }
-                    },
-                    "schema": [],
-                    "externalReferences": {
-                      "connection": "d6f6fd21-7888-4c39-834d-4f3adf936ecb"
-                    },
-                    "annotations": []
-                  }
-                },
-                "sink": {
-                  "type": "JsonSink",
-                  "formatSettings": {
-                    "type": "JsonWriteSettings"
-                  },
-                  "storeSettings": {
-                    "type": "LakehouseWriteSettings",
-                    "copyBehavior": "FlattenHierarchy"
-                  },
-                  "datasetSettings": {
-                    "type": "Json",
-                    "typeProperties": {
-                      "location": {
-                        "type": "LakehouseLocation",
-                        "folderPath": "API_Data_IO_lastModified",
-                        "fileName": {
-                          "value": "@{formatDateTime(utcNow(),'yyyy-MM-dd')}/data_page_@{variables('currentPageIO')}.json",
-                          "type": "Expression"
-                        }
-                      }
-                    },
-                    "schema": {},
-                    "linkedService": {
-                      "name": "Bronze_lakehouse",
-                      "properties": {
-                        "type": "Lakehouse",
-                        "typeProperties": {
-                          "artifactId": "ed7800dd-db8c-b9a8-4129-4963b1df83e8",
-                          "workspaceId": "00000000-0000-0000-0000-000000000000",
-                          "rootFolder": "Files"
-                        },
-                        "annotations": []
-                      }
-                    },
-                    "annotations": []
-                  }
-                },
-                "enableStaging": false
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Copy data IO",
-              "dependsOn": []
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "nextPageIO",
-                "value": {
-                  "value": "@add(variables('currentPageIO'), 1)",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var nextPage IO",
-              "dependsOn": [
-                {
-                  "activity": "Copy data IO",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "currentPageIO",
-                "value": {
-                  "value": "@variables('nextPageIO')",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var currentPage IO",
-              "dependsOn": [
-                {
-                  "activity": "Set var nextPage IO",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "hasMorePagesIO",
-                "value": {
-                  "value": "@not(equals(activity('Copy data IO').output.rowsRead, 0))",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var hasMorePages IO",
-              "dependsOn": [
-                {
-                  "activity": "Set var currentPage IO",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        "name": "Pagination loop IO",
         "dependsOn": []
       },
       {
@@ -665,8 +393,14 @@
                   "type": "RestSource",
                   "requestMethod": "GET",
                   "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
                   },
                   "paginationRules": {
                     "supportRFC5988": "true"
@@ -694,7 +428,7 @@
                     "type": "JsonWriteSettings"
                   },
                   "storeSettings": {
-                    "type": "LakehouseWriteSettings",
+                    "type": "AzureBlobStorageWriteSettings",
                     "copyBehavior": "FlattenHierarchy"
                   },
                   "datasetSettings": {
@@ -805,6 +539,26 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesAccounts",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false accounts",
+              "dependsOn": [
+                {
+                  "activity": "Copy data accounts",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -827,8 +581,14 @@
                   "type": "RestSource",
                   "requestMethod": "GET",
                   "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
                   },
                   "paginationRules": {
                     "supportRFC5988": "true"
@@ -967,6 +727,26 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesDiscountTemplates",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false discounttemplates",
+              "dependsOn": [
+                {
+                  "activity": "Copy data discount templates",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -989,8 +769,14 @@
                   "type": "RestSource",
                   "requestMethod": "GET",
                   "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
                   },
                   "paginationRules": {
                     "supportRFC5988": "true"
@@ -1018,7 +804,7 @@
                     "type": "JsonWriteSettings"
                   },
                   "storeSettings": {
-                    "type": "LakehouseWriteSettings",
+                    "type": "AzureBlobStorageWriteSettings",
                     "copyBehavior": "FlattenHierarchy"
                   },
                   "datasetSettings": {
@@ -1129,6 +915,26 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesFrameworkAgreements",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false framework agr",
+              "dependsOn": [
+                {
+                  "activity": "Copy data framework agreements",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -1139,169 +945,7 @@
         "type": "Until",
         "typeProperties": {
           "expression": {
-            "value": "@equals(variables('hasMorePagesUsers'), false)",
-            "type": "Expression"
-          },
-          "timeout": "0.12:00:00",
-          "activities": [
-            {
-              "type": "Copy",
-              "typeProperties": {
-                "source": {
-                  "type": "RestSource",
-                  "requestMethod": "GET",
-                  "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
-                  },
-                  "paginationRules": {
-                    "supportRFC5988": "true"
-                  },
-                  "httpRequestTimeout": "00:01:40",
-                  "requestInterval": "00.00:00:00.010",
-                  "datasetSettings": {
-                    "type": "RestResource",
-                    "typeProperties": {
-                      "relativeUrl": {
-                        "value": "/api/v2/users?filter=modified%24gt%3A@{formatDateTime(utcNow(),'yyyy-MM-dd')}&pagesize=@{pipeline().parameters.pageSize}&page=@{variables('currentPageUsers')}",
-                        "type": "Expression"
-                      }
-                    },
-                    "schema": [],
-                    "externalReferences": {
-                      "connection": "d6f6fd21-7888-4c39-834d-4f3adf936ecb"
-                    },
-                    "annotations": []
-                  }
-                },
-                "sink": {
-                  "type": "JsonSink",
-                  "formatSettings": {
-                    "type": "JsonWriteSettings"
-                  },
-                  "storeSettings": {
-                    "type": "LakehouseWriteSettings",
-                    "copyBehavior": "FlattenHierarchy"
-                  },
-                  "datasetSettings": {
-                    "type": "Json",
-                    "typeProperties": {
-                      "location": {
-                        "type": "LakehouseLocation",
-                        "folderPath": "API_Data_users_lastModified",
-                        "fileName": {
-                          "value": "@{formatDateTime(utcNow(),'yyyy-MM-dd')}/data_page_@{variables('currentPageUsers')}.json",
-                          "type": "Expression"
-                        }
-                      }
-                    },
-                    "schema": {},
-                    "linkedService": {
-                      "name": "Bronze_lakehouse",
-                      "properties": {
-                        "type": "Lakehouse",
-                        "typeProperties": {
-                          "artifactId": "ed7800dd-db8c-b9a8-4129-4963b1df83e8",
-                          "workspaceId": "00000000-0000-0000-0000-000000000000",
-                          "rootFolder": "Files"
-                        },
-                        "annotations": []
-                      }
-                    },
-                    "annotations": []
-                  }
-                },
-                "enableStaging": false
-              },
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Copy data users",
-              "dependsOn": []
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "nextPageUsers",
-                "value": {
-                  "value": "@add(variables('currentPageUsers'), 1)",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var nextPage users",
-              "dependsOn": [
-                {
-                  "activity": "Copy data users",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "currentPageUsers",
-                "value": {
-                  "value": "@variables('nextPageUsers')",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var currentPage users",
-              "dependsOn": [
-                {
-                  "activity": "Set var nextPage users",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "SetVariable",
-              "typeProperties": {
-                "variableName": "hasMorePagesUsers",
-                "value": {
-                  "value": "@not(equals(activity('Copy data users').output.rowsRead, 0))",
-                  "type": "Expression"
-                }
-              },
-              "policy": {
-                "secureInput": false,
-                "secureOutput": false
-              },
-              "name": "Set var hasMorePages users",
-              "dependsOn": [
-                {
-                  "activity": "Set var currentPage users",
-                  "dependencyConditions": [
-                    "Succeeded"
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        "name": "Pagination loop users",
-        "dependsOn": []
-      },
-      {
-        "type": "Until",
-        "typeProperties": {
-          "expression": {
-            "value": "@and(\n    and(\n        and(\n            and(\n                equals(variables('hasMorePagesIO'), false),\n                equals(variables('hasMorePagesCustProd'), false)\n            ),\n            equals(variables('hasMorePagesCustTable'), false)\n        ),\n        and(\n            equals(variables('hasMorePagesProdCon'), false),\n            equals(variables('hasMorePagesCustomerGroup'), false)\n        )\n    ),\n    and(\n        and(\n            equals(variables('hasMorePagesAccounts'), false),\n            equals(variables('hasMorePagesDiscountTemplates'), false)\n        ),\n        and(\n            equals(variables('hasMorePagesFrameworkAgreements'), false),\n            equals(variables('hasMorePagesUsers'), false)\n        )\n    )\n)",
+            "value": "@and(\n    and(\n        and(\n            and(\n                equals(variables('hasMorePagesIO'), false),\n                equals(variables('hasMorePagesCustProd'), false)\n            ),\n            equals(variables('hasMorePagesCustTable'), false)\n        ),\n        and(\n            equals(variables('hasMorePagesProdCon'), false),\n            equals(variables('hasMorePagesCustomerGroup'), false)\n        )\n    ),\n    and(\n        and(\n            equals(variables('hasMorePagesAccounts'), false),\n            equals(variables('hasMorePagesDiscountTemplates'), false)\n        ),\n        equals(variables('hasMorePagesFrameworkAgreements'), false)\n    )\n)",
             "type": "Expression"
           },
           "timeout": "0.12:00:00",
@@ -1319,12 +963,6 @@
         "name": "Until1",
         "dependsOn": [
           {
-            "activity": "Pagination loop cust prod",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
             "activity": "Pagination loop product config",
             "dependencyConditions": [
               "Succeeded"
@@ -1332,12 +970,6 @@
           },
           {
             "activity": "Pagination loop customer table",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
-            "activity": "Pagination loop IO",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -1367,7 +999,13 @@
             ]
           },
           {
-            "activity": "Pagination loop users",
+            "activity": "Pagination loop IO",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Pagination loop cust prod",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -1377,7 +1015,7 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "a9907e01-ce02-9036-45f1-51cae4c81741",
+          "notebookId": "c583a67a-1143-90ce-4f97-0bf66a297f9f",
           "workspaceId": "00000000-0000-0000-0000-000000000000"
         },
         "policy": {
@@ -1439,8 +1077,14 @@
                   "type": "RestSource",
                   "requestMethod": "GET",
                   "additionalHeaders": {
-                    "Authorization": "bearer 70b5e054e9f2aa463388ec89702bca63428782d37f089e0f4806833311404b2b",
-                    "user-token": "318165fae0b1ddf4d9ba11b173901d42"
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
                   },
                   "paginationRules": {
                     "supportRFC5988": "true"
@@ -1468,7 +1112,7 @@
                     "type": "JsonWriteSettings"
                   },
                   "storeSettings": {
-                    "type": "LakehouseWriteSettings",
+                    "type": "AzureBlobStorageWriteSettings",
                     "copyBehavior": "FlattenHierarchy"
                   },
                   "datasetSettings": {
@@ -1576,6 +1220,26 @@
                   "activity": "Set var currentPage IO_copy1",
                   "dependencyConditions": [
                     "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesCustomerGroup",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false cust group",
+              "dependsOn": [
+                {
+                  "activity": "Copy data customer group",
+                  "dependencyConditions": [
+                    "Failed"
                   ]
                 }
               ]
@@ -1851,12 +1515,396 @@
             ]
           }
         ]
+      },
+      {
+        "type": "Until",
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(variables('hasMorePagesIO'), false)",
+            "type": "Expression"
+          },
+          "timeout": "0.12:00:00",
+          "activities": [
+            {
+              "type": "Copy",
+              "typeProperties": {
+                "source": {
+                  "type": "RestSource",
+                  "requestMethod": "GET",
+                  "additionalHeaders": {
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
+                  },
+                  "paginationRules": {
+                    "supportRFC5988": "true"
+                  },
+                  "httpRequestTimeout": "00:01:40",
+                  "requestInterval": "00.00:00:00.010",
+                  "datasetSettings": {
+                    "type": "RestResource",
+                    "typeProperties": {
+                      "relativeUrl": {
+                        "value": "/api/v2/datasets/infrastructureowners?filter=modified%24gt%3A@{formatDateTime(utcNow(),'yyyy-MM-dd')}&pagesize=@{pipeline().parameters.pageSize}&page=@{variables('currentPageIO')}",
+                        "type": "Expression"
+                      }
+                    },
+                    "schema": [],
+                    "externalReferences": {
+                      "connection": "d6f6fd21-7888-4c39-834d-4f3adf936ecb"
+                    },
+                    "annotations": []
+                  }
+                },
+                "sink": {
+                  "type": "JsonSink",
+                  "formatSettings": {
+                    "type": "JsonWriteSettings"
+                  },
+                  "storeSettings": {
+                    "type": "AzureBlobStorageWriteSettings",
+                    "copyBehavior": "FlattenHierarchy"
+                  },
+                  "datasetSettings": {
+                    "type": "Json",
+                    "typeProperties": {
+                      "location": {
+                        "type": "LakehouseLocation",
+                        "folderPath": "API_Data_IO_lastModified",
+                        "fileName": {
+                          "value": "@{formatDateTime(utcNow(),'yyyy-MM-dd')}/data_page_@{variables('currentPageCustProd')}.json",
+                          "type": "Expression"
+                        }
+                      }
+                    },
+                    "schema": {},
+                    "linkedService": {
+                      "name": "Bronze_lakehouse",
+                      "properties": {
+                        "type": "Lakehouse",
+                        "typeProperties": {
+                          "artifactId": "ed7800dd-db8c-b9a8-4129-4963b1df83e8",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "rootFolder": "Files"
+                        },
+                        "annotations": []
+                      }
+                    },
+                    "annotations": []
+                  }
+                },
+                "enableStaging": false
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Copy data IO",
+              "dependsOn": []
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "nextPageIO",
+                "value": {
+                  "value": "@add(variables('currentPageIO'), 1)",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set var nextPage IO",
+              "dependsOn": [
+                {
+                  "activity": "Copy data IO",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "currentPageIO",
+                "value": {
+                  "value": "@variables('nextPageIO')",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set var currentPage IO",
+              "dependsOn": [
+                {
+                  "activity": "Set var nextPage IO",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesIO",
+                "value": {
+                  "value": "@equals(activity('Copy data IO').output.rowsRead, 0)",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set var hasMorePages IO",
+              "dependsOn": [
+                {
+                  "activity": "Set var currentPage IO",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesIO",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false IO",
+              "dependsOn": [
+                {
+                  "activity": "Copy data IO",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "name": "Pagination loop IO",
+        "dependsOn": []
+      },
+      {
+        "type": "Until",
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(variables('hasMorePagesCustProd'), false)",
+            "type": "Expression"
+          },
+          "timeout": "0.12:00:00",
+          "activities": [
+            {
+              "type": "Copy",
+              "typeProperties": {
+                "source": {
+                  "type": "RestSource",
+                  "requestMethod": "GET",
+                  "additionalHeaders": {
+                    "Authorization": {
+                      "value": "@pipeline().parameters.authorisation",
+                      "type": "Expression"
+                    },
+                    "user-token": {
+                      "value": "@pipeline().parameters.panthertoken",
+                      "type": "Expression"
+                    }
+                  },
+                  "paginationRules": {
+                    "supportRFC5988": "true"
+                  },
+                  "httpRequestTimeout": "00:01:40",
+                  "requestInterval": "00.00:00:00.020",
+                  "datasetSettings": {
+                    "type": "RestResource",
+                    "typeProperties": {
+                      "relativeUrl": {
+                        "value": "/api/v2/customer-products?filter=modified%24gt%3A@{formatDateTime(utcNow(),'yyyy-MM-dd')}&pagesize=@{pipeline().parameters.pageSize}&page=@{variables('currentPageCustProd')}\n",
+                        "type": "Expression"
+                      }
+                    },
+                    "schema": [],
+                    "externalReferences": {
+                      "connection": "d6f6fd21-7888-4c39-834d-4f3adf936ecb"
+                    },
+                    "annotations": []
+                  }
+                },
+                "sink": {
+                  "type": "JsonSink",
+                  "formatSettings": {
+                    "type": "JsonWriteSettings"
+                  },
+                  "storeSettings": {
+                    "type": "AzureBlobStorageWriteSettings",
+                    "copyBehavior": "FlattenHierarchy"
+                  },
+                  "datasetSettings": {
+                    "type": "Json",
+                    "typeProperties": {
+                      "location": {
+                        "type": "LakehouseLocation",
+                        "folderPath": "API_Data_cust_prod_lastModified",
+                        "fileName": {
+                          "value": "@{formatDateTime(utcNow(),'yyyy-MM-dd')}/data_page_@{variables('currentPageCustProd')}.json",
+                          "type": "Expression"
+                        }
+                      }
+                    },
+                    "schema": {},
+                    "linkedService": {
+                      "name": "Bronze_lakehouse",
+                      "properties": {
+                        "type": "Lakehouse",
+                        "typeProperties": {
+                          "artifactId": "ed7800dd-db8c-b9a8-4129-4963b1df83e8",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "rootFolder": "Files"
+                        },
+                        "annotations": []
+                      }
+                    },
+                    "annotations": []
+                  }
+                },
+                "enableStaging": false
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Copy data cust prod",
+              "dependsOn": []
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "nextPageCustProd",
+                "value": {
+                  "value": "@add(variables('currentPageCustProd'), 1)",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set var nextPage cust prod",
+              "dependsOn": [
+                {
+                  "activity": "Copy data cust prod",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "currentPageCustProd",
+                "value": {
+                  "value": "@variables('nextPageCustProd')",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set var currentPage cus prod",
+              "dependsOn": [
+                {
+                  "activity": "Set var nextPage cust prod",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesCustProd",
+                "value": {
+                  "value": "@not(equals(activity('Copy data cust prod').output.rowsRead, 0))",
+                  "type": "Expression"
+                }
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set var hasMorePages cust prod",
+              "dependsOn": [
+                {
+                  "activity": "Set var currentPage cus prod",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "SetVariable",
+              "typeProperties": {
+                "variableName": "hasMorePagesCustProd",
+                "value": false
+              },
+              "policy": {
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Set hasmorepages to false cust prod",
+              "dependsOn": [
+                {
+                  "activity": "Copy data cust prod",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "name": "Pagination loop cust prod",
+        "dependsOn": []
       }
     ],
     "parameters": {
       "pageSize": {
         "type": "int",
         "defaultValue": 1000
+      },
+      "panthertoken": {
+        "type": "string",
+        "defaultValue": "318165fae0b1ddf4d9ba11b173901d42"
+      },
+      "authorisation": {
+        "type": "string",
+        "defaultValue": "bearer 01c92e308bc5f4531c45a185aba46107ec15bafd051476b533bb4a5f06e82ae9"
       }
     },
     "variables": {

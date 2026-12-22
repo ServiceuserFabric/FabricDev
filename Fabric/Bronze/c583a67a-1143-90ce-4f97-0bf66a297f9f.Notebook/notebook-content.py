@@ -726,3 +726,126 @@ else:
 # META   "language": "python",
 # META   "language_group": "synapse_pyspark"
 # META }
+
+# MARKDOWN ********************
+
+# # Functions for upsert of accounts, discount templates and framework agreements
+
+# CELL ********************
+
+def flatten_keep_arrays(df: DataFrame) -> DataFrame:
+    # Flader structs ud (a.b -> a_b) ligesom flatten_df, men eksploderer ikke arrays.
+    # Arrays gemmes som JSON-tekst, så der altid er præcis én række pr. id, og ingen elementer går tabt.
+    def walk(schema, parents=()):
+        for field in schema.fields:
+            path = parents + (field.name,)
+            if isinstance(field.dataType, StructType):
+                yield from walk(field.dataType, path)
+                continue
+            column = F.col(".".join(f"`{p}`" for p in path))
+            is_key = field.name == "id" or field.name.endswith(("Id", "Key"))
+            if isinstance(field.dataType, ArrayType):
+                column = F.to_json(column)
+            elif isinstance(field.dataType, LongType) and not is_key:
+                # Et beløb kan være 10 i dag og 12.5 i morgen - undgå at tabellen låses til heltal
+                column = column.cast("double")
+            yield column.alias("_".join(path))
+
+    return df.select(list(walk(df.schema)))
+
+
+def upsert_by_id(df: DataFrame, table: str) -> None:
+    # Upsert på id. Tabellen oprettes ved første kørsel, og nye felter fra API'et tilføjes automatisk.
+    if df.isEmpty():
+        print(f"{table}: ingen data at loade")
+        return
+
+    source = flatten_keep_arrays(df).where("id IS NOT NULL").dropDuplicates(["id"])
+    source_count = source.count()
+
+    if not spark.catalog.tableExists(table):
+        source.write.format("delta").saveAsTable(table)
+        print(f"{table}: oprettet med {source_count} rækker")
+        return
+
+    existing = {c.lower() for c in spark.table(table).columns}
+    new_fields = [f for f in source.schema.fields if f.name.lower() not in existing]
+    if new_fields:
+        new_columns = ", ".join(f"`{f.name}` {f.dataType.simpleString()}" for f in new_fields)
+        spark.sql(f"ALTER TABLE {table} ADD COLUMNS ({new_columns})")
+        print(f"{table}: nye kolonner tilføjet: {new_columns}")
+
+    source.createOrReplaceTempView("upsert_source")
+    columns = source.columns
+    update_set = ", ".join(f"target.`{c}` = source.`{c}`" for c in columns if c != "id")
+    insert_columns = ", ".join(f"`{c}`" for c in columns)
+    insert_values = ", ".join(f"source.`{c}`" for c in columns)
+
+    count_before = spark.table(table).count()
+    spark.sql(f"""
+        MERGE INTO {table} AS target
+        USING upsert_source AS source
+        ON target.id = source.id
+        WHEN MATCHED THEN UPDATE SET {update_set}
+        WHEN NOT MATCHED THEN INSERT ({insert_columns}) VALUES ({insert_values})
+    """)
+    inserted = spark.table(table).count() - count_before
+    print(f"{table}: {inserted} rækker indsat, {source_count - inserted} rækker opdateret")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# # Accounts import data to lakehouse
+
+# CELL ********************
+
+current_date = datetime.datetime.now().strftime("%Y-%m-%d")
+df = spark.read.json(f"Files/API_Data_accounts_lastModified/{current_date}/data_page_*.json")
+upsert_by_id(df, "Bronze_lakehouse.all_data_accounts")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# # Discount templates import data to lakehouse
+
+# CELL ********************
+
+current_date = datetime.datetime.now().strftime("%Y-%m-%d")
+df = spark.read.json(f"Files/API_Data_discount_templates_lastModified/{current_date}/data_page_*.json")
+upsert_by_id(df, "Bronze_lakehouse.all_data_discount_templates")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# MARKDOWN ********************
+
+# # Framework agreements import data to lakehouse
+
+# CELL ********************
+
+current_date = datetime.datetime.now().strftime("%Y-%m-%d")
+df = spark.read.json(f"Files/API_Data_framework_agreements_lastModified/{current_date}/data_page_*.json")
+upsert_by_id(df, "Bronze_lakehouse.all_data_framework_agreements")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }

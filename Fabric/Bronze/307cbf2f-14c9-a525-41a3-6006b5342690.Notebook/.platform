@@ -1,11 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
   "metadata": {
-    "type": "DataPipeline",
-    "displayName": "pipeline - Get panther all data"
+    "type": "Notebook",
+    "displayName": "Notebook - Import panther all data at once",
+    "description": "New notebook"
   },
   "config": {
     "version": "2.0",
-    "logicalId": "9c0872ad-6bfb-9c04-476b-9a656d5bf931"
+    "logicalId": "307cbf2f-14c9-a525-41a3-6006b5342690"
   }
 }
