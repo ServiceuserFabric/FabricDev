@@ -849,3 +849,20 @@ upsert_by_id(df, "Bronze_lakehouse.all_data_framework_agreements")
 # META   "language": "python",
 # META   "language_group": "synapse_pyspark"
 # META }
+
+# MARKDOWN ********************
+
+# # Users import data to lakehouse
+
+# CELL ********************
+
+current_date = datetime.datetime.now().strftime("%Y-%m-%d")
+df = spark.read.json(f"Files/API_Data_users_lastModified/{current_date}/data_page_*.json")
+upsert_by_id(df, "Bronze_lakehouse.all_data_users")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }

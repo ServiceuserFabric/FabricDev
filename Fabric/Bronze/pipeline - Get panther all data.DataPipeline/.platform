@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
   "metadata": {
     "type": "DataPipeline",
-    "displayName": "pipeline - Get panther all data at once"
+    "displayName": "pipeline - Get panther all data"
   },
   "config": {
     "version": "2.0",
-    "logicalId": "02226b90-ff48-b6d3-4e33-c6665c3a9020"
+    "logicalId": "44e541ef-e8f8-b291-4858-15eee6264665"
   }
 }
